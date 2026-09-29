@@ -477,9 +477,9 @@ const PICKUP_OPTIONS = [
     icon: '🐣'
   },
   {
-    label: 'Notify Staff',
+    label: 'Notify Staff Member For Help',
     sub: "I need assistance from a staff member",
-    icon: '❓'
+    icon: '🔔'
   }
 ];
 
@@ -570,7 +570,15 @@ function openCheckin(type, icon) {
 }
 
 function closeModal() {
-  document.getElementById('nameOverlay').classList.remove('show');
+  const overlay = document.getElementById('nameOverlay');
+  overlay.classList.remove('show');
+
+  // Reset the modal after it closes so the next visitor gets a fresh screen.
+  setTimeout(() => {
+    document.getElementById('modalBox').innerHTML = '';
+    selectedType = '';
+    selectedIcon = '';
+  }, 200);
 }
 
 function renderNameForm() {
@@ -695,10 +703,15 @@ function showSuccess(name, timeStr) {
       ${selectedIcon} ${selectedType}
     </div>
 
-    <button class="btn-done" onclick="closeModal()">
+    <button class="btn-done" id="doneBtn" type="button">
       Done
     </button>
   `;
+
+  const doneBtn = document.getElementById('doneBtn');
+  if (doneBtn) {
+    doneBtn.addEventListener('click', closeModal);
+  }
 }
 
 function showToast(msg) {
