@@ -1,546 +1,574 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-<title>Stumphouse Farms – Check In</title>
-
-<style>
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-:root {
-  --green-dark: #244426;
-  --green-mid: #61794E;
-  --green-light: #819471;
-  --cream: #ffffff;
-  --green-bg: #e8f0e4;
-  --cream-dark: #ae8c67;
-  --text-main: #1a2e1a;
-  --text-muted: #5a6b52;
-  --text-faint: #8a9b82;
-}
-
-html, body {
-  height: 100%;
-  width: 100%;
-  font-family: Georgia, "Times New Roman", serif;
-  background: var(--green-dark);
-  overflow: hidden;
-}
-
-#app {
-  height: 100vh;
-  width: 100vw;
-  background: var(--cream);
-  display: flex;
-  flex-direction: column;
-}
-
-.header {
-  background: var(--green-dark);
-  padding: clamp(24px,4vh,48px) clamp(24px,4vw,64px) clamp(20px,3vh,36px);
-  text-align: center;
-  flex-shrink: 0;
-}
-
-.company-name {
-  font-size: clamp(22px,3.5vw,38px);
-  font-weight: bold;
-  color: var(--cream);
-  letter-spacing: 3px;
-  text-transform: uppercase;
-}
-
-.company-tagline {
-  font-size: clamp(10px,1.4vw,14px);
-  color: var(--green-light);
-  letter-spacing: 5px;
-  text-transform: uppercase;
-  margin-top: 4px;
-}
-
-.main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(24px,4vh,56px) clamp(24px,6vw,80px);
-}
-
-.welcome-logo {
-  width: clamp(220px, 32vw, 420px);
-  height: auto;
-  display: block;
-  margin: 0 auto 10px;
-  object-fit: contain;
-}
-
-.welcome {
-  text-align: center;
-  margin-bottom: clamp(28px,4vh,52px);
-}
-
-.welcome h2 {
-  font-size: clamp(22px,3vw,34px);
-  color: var(--green-dark);
-  margin-bottom: 10px;
-}
-
-.welcome p {
-  font-size: clamp(14px,1.8vw,18px);
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-
-.options-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 18px;
-  width: 100%;
-  max-width: 900px;
-}
-
-.pickup-btn {
-  background: white;
-  border: 2.5px solid var(--green-dark);
-  border-radius: 20px;
-  padding: clamp(20px,3vh,32px) clamp(20px,2.5vw,32px);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  text-align: left;
-  transition: background 0.18s ease, transform 0.15s ease;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-}
-
-.pickup-btn:hover,
-.pickup-btn:active {
-  background: var(--green-dark);
-  transform: translateY(-3px);
-}
-
-.pickup-btn:hover .btn-icon,
-.pickup-btn:active .btn-icon {
-  color: var(--cream);
-}
-
-.pickup-btn:hover .btn-title,
-.pickup-btn:active .btn-title {
-  color: var(--cream);
-}
-
-.pickup-btn:hover .btn-sub,
-.pickup-btn:active .btn-sub {
-  color: var(--green-light);
-}
-
-.btn-icon {
-  font-size: clamp(28px,4vw,42px);
-  color: var(--green-dark);
-  width: 52px;
-  text-align: center;
-  flex-shrink: 0;
-  transition: color 0.18s;
-}
-
-.btn-title {
-  font-size: clamp(16px,2vw,22px);
-  font-weight: bold;
-  color: var(--green-dark);
-  margin-bottom: 4px;
-  transition: color 0.18s;
-}
-
-.btn-sub {
-  font-size: clamp(11px,1.3vw,14px);
-  color: var(--text-faint);
-  transition: color 0.18s;
-}
-
-.footer {
-  background: var(--green-dark);
-  padding: 14px;
-  text-align: center;
-  font-size: 11px;
-  color: var(--green-light);
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-
-.overlay,
-.cfg-panel {
-  position: fixed;
-  inset: 0;
-  background: rgba(26,46,26,0.88);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  padding: 24px;
-  backdrop-filter: blur(4px);
-}
-
-.overlay.show,
-.cfg-panel.show {
-  display: flex;
-}
-
-.modal,
-.cfg-box {
-  background: var(--cream);
-  border-radius: 28px;
-  padding: clamp(36px,5vh,56px) clamp(28px,4vw,48px);
-  width: 100%;
-  max-width: 520px;
-  text-align: center;
-}
-
-.modal-icon {
-  font-size: clamp(36px,5vw,56px);
-  margin-bottom: 14px;
-}
-
-.modal h3,
-.cfg-box h3 {
-  font-size: clamp(20px,2.8vw,28px);
-  color: var(--green-dark);
-  margin-bottom: 8px;
-}
-
-.modal-sub,
-.cfg-note {
-  font-size: clamp(13px,1.5vw,16px);
-  color: var(--text-muted);
-  line-height: 1.6;
-  margin-bottom: 28px;
-}
-
-.name-input,
-.cfg-field input {
-  width: 100%;
-  padding: 14px 20px;
-  font-size: 16px;
-  font-family: Georgia, serif;
-  border: 2px solid var(--green-dark);
-  border-radius: 14px;
-  background: white;
-  color: var(--text-main);
-  margin-bottom: 20px;
-  outline: none;
-}
-
-.name-input:focus,
-.cfg-field input:focus {
-  border-color: var(--green-mid);
-}
-
-.modal-actions,
-.cfg-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.btn-back,
-.cfg-cancel {
-  flex: 1;
-  padding: 14px;
-  border: 2px solid var(--cream-dark);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 15px;
-  cursor: pointer;
-  font-family: Georgia, serif;
-}
-
-.btn-notify,
-.cfg-save,
-.btn-done {
-  padding: 14px;
-  border: none;
-  border-radius: 12px;
-  background: var(--green-dark);
-  color: var(--cream);
-  font-size: 15px;
-  cursor: pointer;
-  font-family: Georgia, serif;
-  font-weight: bold;
-}
-
-.btn-notify {
-  flex: 2;
-}
-
-.btn-done {
-  margin-top: 24px;
-  width: 100%;
-}
-
-.btn-notify:hover,
-.cfg-save:hover,
-.btn-done:hover {
-  background: var(--green-mid);
-}
-
-.status-msg {
-  margin-top: 14px;
-  font-size: 13px;
-  color: var(--text-faint);
-  min-height: 20px;
-}
-
-.success-check {
-  width: 80px;
-  height: 80px;
-  background: var(--green-dark);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 20px;
-  font-size: 40px;
-  color: var(--cream);
-}
-
-.success-name {
-  font-size: 28px;
-  color: var(--green-dark);
-  margin-bottom: 10px;
-}
-
-.success-msg {
-  font-size: 15px;
-  color: var(--text-muted);
-  line-height: 1.7;
-}
-
-.checkin-time {
-  font-size: 12px;
-  color: var(--text-faint);
-  margin: 16px 0;
-}
-
-.badge {
-  display: inline-block;
-  background: var(--green-bg);
-  border: 1.5px solid var(--green-dark);
-  color: var(--green-dark);
-  padding: 8px 22px;
-  border-radius: 100px;
-  font-size: 13px;
-  text-transform: uppercase;
-}
-
-.spinner {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(255,255,255,0.35);
-  border-top-color: white;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-  margin-right: 8px;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.cfg-btn {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(45,90,39,0.15);
-  cursor: pointer;
-  font-size: 20px;
-}
-
-.toast {
-  position: fixed;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--green-dark);
-  color: var(--cream);
-  padding: 10px 24px;
-  border-radius: 100px;
-  font-size: 14px;
-  opacity: 0;
-  transition: opacity 0.2s;
-  pointer-events: none;
-}
-
-.toast.show {
-  opacity: 1;
-}
-</style>
-</head>
-
-<body>
-
-<div id="app">
-
-  <header class="header">
-    <div class="company-name">Stumphouse Farms</div>
-    <div class="company-tagline">More than a hatchery</div>
-  </header>
-
-  <main class="main">
-
-    <img
-      src="https://i.imgur.com/LNbugEZ.png"
-      alt="Stumphouse Farms Logo"
-      class="welcome-logo"
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
     />
+    <title>Stumphouse Farms – Check In</title>
 
-    <div class="welcome">
-      <h2>Welcome!</h2>
-      <p>
-        Tap below to check-in<br>
-        and we'll be right with you.
-      </p>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --green-dark: #244426;
+        --green-mid: #61794e;
+        --green-light: #819471;
+        --cream: #ffffff;
+        --green-bg: #e8f0e4;
+        --cream-dark: #ae8c67;
+        --text-main: #1a2e1a;
+        --text-muted: #5a6b52;
+        --text-faint: #8a9b82;
+      }
+
+      html,
+      body {
+        height: 100%;
+        width: 100%;
+        font-family: Georgia, "Times New Roman", serif;
+        background: var(--green-dark);
+        overflow: hidden;
+      }
+
+      #app {
+        height: 100vh;
+        width: 100vw;
+        background: var(--cream);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .header {
+        background: var(--green-dark);
+        padding: clamp(24px, 4vh, 48px) clamp(24px, 4vw, 64px)
+          clamp(20px, 3vh, 36px);
+        text-align: center;
+        flex-shrink: 0;
+      }
+
+      .company-name {
+        font-size: clamp(22px, 3.5vw, 38px);
+        font-weight: bold;
+        color: var(--cream);
+        letter-spacing: 3px;
+        text-transform: uppercase;
+      }
+
+      .company-tagline {
+        font-size: clamp(10px, 1.4vw, 14px);
+        color: var(--green-light);
+        letter-spacing: 5px;
+        text-transform: uppercase;
+        margin-top: 4px;
+      }
+
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(24px, 4vh, 56px) clamp(24px, 6vw, 80px);
+      }
+
+      .welcome-logo {
+        width: clamp(220px, 32vw, 420px);
+        height: auto;
+        display: block;
+        margin: 0 auto 10px;
+        object-fit: contain;
+      }
+
+      .welcome {
+        text-align: center;
+        margin-bottom: clamp(28px, 4vh, 52px);
+      }
+
+      .welcome h2 {
+        font-size: clamp(22px, 3vw, 34px);
+        color: var(--green-dark);
+        margin-bottom: 10px;
+      }
+
+      .welcome p {
+        font-size: clamp(14px, 1.8vw, 18px);
+        color: var(--text-muted);
+        line-height: 1.6;
+      }
+
+      .options-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 18px;
+        width: 100%;
+        max-width: 900px;
+      }
+
+      .pickup-btn {
+        background: white;
+        border: 2.5px solid var(--green-dark);
+        border-radius: 20px;
+        padding: clamp(20px, 3vh, 32px) clamp(20px, 2.5vw, 32px);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        text-align: left;
+        transition:
+          background 0.18s ease,
+          transform 0.15s ease;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+
+      .pickup-btn:hover,
+      .pickup-btn:active {
+        background: var(--green-dark);
+        transform: translateY(-3px);
+      }
+
+      .pickup-btn:hover .btn-icon,
+      .pickup-btn:active .btn-icon {
+        color: var(--cream);
+      }
+
+      .pickup-btn:hover .btn-title,
+      .pickup-btn:active .btn-title {
+        color: var(--cream);
+      }
+
+      .pickup-btn:hover .btn-sub,
+      .pickup-btn:active .btn-sub {
+        color: var(--green-light);
+      }
+
+      .btn-icon {
+        font-size: clamp(28px, 4vw, 42px);
+        color: var(--green-dark);
+        width: 52px;
+        text-align: center;
+        flex-shrink: 0;
+        transition: color 0.18s;
+      }
+
+      .btn-title {
+        font-size: clamp(16px, 2vw, 22px);
+        font-weight: bold;
+        color: var(--green-dark);
+        margin-bottom: 4px;
+        transition: color 0.18s;
+      }
+
+      .btn-sub {
+        font-size: clamp(11px, 1.3vw, 14px);
+        color: var(--text-faint);
+        transition: color 0.18s;
+      }
+
+      .footer {
+        background: var(--green-dark);
+        padding: 14px;
+        text-align: center;
+        font-size: 11px;
+        color: var(--green-light);
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        flex-shrink: 0;
+      }
+
+      .overlay,
+      .cfg-panel {
+        position: fixed;
+        inset: 0;
+        background: rgba(26, 46, 26, 0.88);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: 24px;
+        backdrop-filter: blur(4px);
+      }
+
+      .overlay.show,
+      .cfg-panel.show {
+        display: flex;
+      }
+
+      .modal,
+      .cfg-box {
+        background: var(--cream);
+        border-radius: 28px;
+        padding: clamp(36px, 5vh, 56px) clamp(28px, 4vw, 48px);
+        width: 100%;
+        max-width: 520px;
+        text-align: center;
+      }
+
+      .modal-icon {
+        font-size: clamp(36px, 5vw, 56px);
+        margin-bottom: 14px;
+      }
+
+      .modal h3,
+      .cfg-box h3 {
+        font-size: clamp(20px, 2.8vw, 28px);
+        color: var(--green-dark);
+        margin-bottom: 8px;
+      }
+
+      .modal-sub,
+      .cfg-note {
+        font-size: clamp(13px, 1.5vw, 16px);
+        color: var(--text-muted);
+        line-height: 1.6;
+        margin-bottom: 28px;
+      }
+
+      .name-input,
+      .cfg-field input {
+        width: 100%;
+        padding: 14px 20px;
+        font-size: 16px;
+        font-family: Georgia, serif;
+        border: 2px solid var(--green-dark);
+        border-radius: 14px;
+        background: white;
+        color: var(--text-main);
+        margin-bottom: 20px;
+        outline: none;
+      }
+
+      .name-input:focus,
+      .cfg-field input:focus {
+        border-color: var(--green-mid);
+      }
+
+      .modal-actions,
+      .cfg-actions {
+        display: flex;
+        gap: 12px;
+      }
+
+      .btn-back,
+      .cfg-cancel {
+        flex: 1;
+        padding: 14px;
+        border: 2px solid var(--cream-dark);
+        border-radius: 12px;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 15px;
+        cursor: pointer;
+        font-family: Georgia, serif;
+      }
+
+      .btn-notify,
+      .cfg-save,
+      .btn-done {
+        padding: 14px;
+        border: none;
+        border-radius: 12px;
+        background: var(--green-dark);
+        color: var(--cream);
+        font-size: 15px;
+        cursor: pointer;
+        font-family: Georgia, serif;
+        font-weight: bold;
+      }
+
+      .btn-notify {
+        flex: 2;
+      }
+
+      .btn-done {
+        margin-top: 24px;
+        width: 100%;
+      }
+
+      .btn-notify:hover,
+      .cfg-save:hover,
+      .btn-done:hover {
+        background: var(--green-mid);
+      }
+
+      .status-msg {
+        margin-top: 14px;
+        font-size: 13px;
+        color: var(--text-faint);
+        min-height: 20px;
+      }
+
+      .success-check {
+        width: 80px;
+        height: 80px;
+        background: var(--green-dark);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+        font-size: 40px;
+        color: var(--cream);
+      }
+
+      .success-name {
+        font-size: 28px;
+        color: var(--green-dark);
+        margin-bottom: 10px;
+      }
+
+      .success-msg {
+        font-size: 15px;
+        color: var(--text-muted);
+        line-height: 1.7;
+      }
+
+      .checkin-time {
+        font-size: 12px;
+        color: var(--text-faint);
+        margin: 16px 0;
+      }
+
+      .badge {
+        display: inline-block;
+        background: var(--green-bg);
+        border: 1.5px solid var(--green-dark);
+        color: var(--green-dark);
+        padding: 8px 22px;
+        border-radius: 100px;
+        font-size: 13px;
+        text-transform: uppercase;
+      }
+
+      .spinner {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        margin-right: 8px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .cfg-btn {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(45, 90, 39, 0.15);
+        cursor: pointer;
+        font-size: 20px;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 32px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--green-dark);
+        color: var(--cream);
+        padding: 10px 24px;
+        border-radius: 100px;
+        font-size: 14px;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+      }
+
+      .toast.show {
+        opacity: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="app">
+      <header class="header">
+        <div class="company-name">Stumphouse Farms</div>
+        <div class="company-tagline">More than a hatchery</div>
+      </header>
+
+      <main class="main">
+        <img
+          src="https://i.imgur.com/LNbugEZ.png"
+          alt="Stumphouse Farms Logo"
+          class="welcome-logo"
+        />
+
+        <div class="welcome">
+          <h2>Welcome!</h2>
+          <p>
+            Tap below to check-in<br />
+            and we'll be right with you.
+          </p>
+        </div>
+
+        <div class="options-grid" id="optionsGrid"></div>
+      </main>
+
+      <footer class="footer">Stumphouse Farms · Anderson, SC</footer>
     </div>
 
-    <div class="options-grid" id="optionsGrid"></div>
+    <button class="cfg-btn" onclick="openConfig()">⚙️</button>
 
-  </main>
+    <div class="cfg-panel" id="cfgPanel">
+      <div class="cfg-box">
+        <h3>Notification Settings</h3>
 
-  <footer class="footer">
-    Stumphouse Farms · Anderson, SC
-  </footer>
+        <p class="cfg-note">
+          Notifications are sent via <strong>ntfy.sh</strong>.
+        </p>
 
-</div>
+        <div class="cfg-field">
+          <input type="text" id="cfg-topic" placeholder="Topic Name" />
+        </div>
 
-<button class="cfg-btn" onclick="openConfig()">⚙️</button>
+        <div class="cfg-field">
+          <input type="text" id="cfg-server" placeholder="https://ntfy.sh" />
+        </div>
 
-<div class="cfg-panel" id="cfgPanel">
-  <div class="cfg-box">
-    <h3>Notification Settings</h3>
-
-    <p class="cfg-note">
-      Notifications are sent via <strong>ntfy.sh</strong>.
-    </p>
-
-    <div class="cfg-field">
-      <input
-        type="text"
-        id="cfg-topic"
-        placeholder="Topic Name"
-      />
+        <div class="cfg-field">
+          <input
+            type="url"
+            id="cfg-log-url"
+            placeholder="Google Apps Script web app URL"
+          />
+        </div>
+        <div class="cfg-field">
+          <input type="password" id="cfg-log-key" placeholder="Logging key" />
+        </div>
+        <p class="cfg-note" id="logStatus"></p>
+        <div class="cfg-actions">
+          <button class="cfg-cancel" onclick="closeConfig()">Cancel</button>
+          <button class="cfg-save" onclick="saveConfig()">Save</button>
+        </div>
+      </div>
     </div>
 
-    <div class="cfg-field">
-      <input
-        type="text"
-        id="cfg-server"
-        placeholder="https://ntfy.sh"
-      />
+    <div class="overlay" id="nameOverlay">
+      <div class="modal" id="modalBox"></div>
     </div>
 
-    <div class="cfg-actions">
-      <button class="cfg-cancel" onclick="closeConfig()">Cancel</button>
-      <button class="cfg-save" onclick="saveConfig()">Save</button>
-    </div>
-  </div>
-</div>
+    <div class="toast" id="toast"></div>
 
-<div class="overlay" id="nameOverlay">
-  <div class="modal" id="modalBox"></div>
-</div>
+    <script>
+      const DEFAULTS = {
+        topic: "pickupchicks",
+        server: "https://ntfy.sh",
+        logUrl: "",
+        logKey: "",
+      };
 
-<div class="toast" id="toast"></div>
+      const SETTINGS_PIN = "8800";
 
-<script>
-const DEFAULTS = {
-  topic: 'pickupchicks',
-  server: 'https://ntfy.sh'
-};
+      const PICKUP_OPTIONS = [
+        {
+          label: "Chick Pickup",
+          sub: "I'm here to pick up chicks I ordered",
+          icon: "🐣",
+        },
+        {
+          label: "Notify Staff",
+          sub: "I need assistance from a staff member",
+          icon: "❓",
+        },
+      ];
 
-const SETTINGS_PIN = '8800';
+      let cfg = loadConfig();
+      let selectedType = "";
+      let selectedIcon = "";
 
-const PICKUP_OPTIONS = [
-  {
-    label: 'Chick Pickup',
-    sub: "I'm here to pick up chicks I ordered",
-    icon: '🐣'
-  },
-  {
-    label: 'Notify Staff',
-    sub: "I need assistance from a staff member",
-    icon: '❓'
-  }
-];
+      function loadConfig() {
+        try {
+          const saved = JSON.parse(localStorage.getItem("sf_ntfy_cfg") || "{}");
+          return Object.assign({}, DEFAULTS, saved);
+        } catch {
+          return Object.assign({}, DEFAULTS);
+        }
+      }
 
-let cfg = loadConfig();
-let selectedType = '';
-let selectedIcon = '';
+      function saveConfig() {
+        const topic = document.getElementById("cfg-topic").value.trim();
+        const server = document.getElementById("cfg-server").value.trim();
 
-function loadConfig() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('sf_ntfy_cfg') || '{}');
-    return Object.assign({}, DEFAULTS, saved);
-  } catch {
-    return Object.assign({}, DEFAULTS);
-  }
-}
+        if (!topic) {
+          showToast("Please enter a topic");
+          return;
+        }
 
-function saveConfig() {
-  const topic = document.getElementById('cfg-topic').value.trim();
-  const server = document.getElementById('cfg-server').value.trim();
+        const logUrl = document.getElementById("cfg-log-url").value.trim();
+        const logKey = document.getElementById("cfg-log-key").value.trim();
+        if (
+          (logUrl || logKey) &&
+          (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(
+            logUrl,
+          ) ||
+            !logKey)
+        ) {
+          showToast("Enter a valid web app URL and logging key");
+          return;
+        }
+        cfg.logUrl = logUrl;
+        cfg.logKey = logKey;
+        cfg.topic = topic;
+        cfg.server = server || "https://ntfy.sh";
 
-  if (!topic) {
-    showToast('Please enter a topic');
-    return;
-  }
+        localStorage.setItem("sf_ntfy_cfg", JSON.stringify(cfg));
 
-  cfg.topic = topic;
-  cfg.server = server || 'https://ntfy.sh';
+        closeConfig();
+        showToast("Settings saved ✓");
+        flushLogs();
+      }
 
-  localStorage.setItem('sf_ntfy_cfg', JSON.stringify(cfg));
+      function openConfig() {
+        const entered = prompt("Enter settings PIN:");
 
-  closeConfig();
-  showToast('Settings saved ✓');
-}
+        if (entered !== SETTINGS_PIN) {
+          showToast("Incorrect PIN");
+          return;
+        }
 
-function openConfig() {
-  const entered = prompt('Enter settings PIN:');
+        document.getElementById("cfg-topic").value = cfg.topic;
+        document.getElementById("cfg-server").value = cfg.server;
 
-  if (entered !== SETTINGS_PIN) {
-    showToast('Incorrect PIN');
-    return;
-  }
+        document.getElementById("cfg-log-url").value = cfg.logUrl;
+        document.getElementById("cfg-log-key").value = cfg.logKey;
+        document.getElementById("logStatus").textContent =
+          `${readQueue().length} check-in(s) awaiting logging confirmation`;
+        document.getElementById("cfgPanel").classList.add("show");
+      }
 
-  document.getElementById('cfg-topic').value = cfg.topic;
-  document.getElementById('cfg-server').value = cfg.server;
+      function closeConfig() {
+        document.getElementById("cfgPanel").classList.remove("show");
+      }
 
-  document.getElementById('cfgPanel').classList.add('show');
-}
+      function buildOptions() {
+        const grid = document.getElementById("optionsGrid");
 
-function closeConfig() {
-  document.getElementById('cfgPanel').classList.remove('show');
-}
+        PICKUP_OPTIONS.forEach((opt) => {
+          const btn = document.createElement("button");
 
-function buildOptions() {
-  const grid = document.getElementById('optionsGrid');
+          btn.className = "pickup-btn";
 
-  PICKUP_OPTIONS.forEach(opt => {
-    const btn = document.createElement('button');
-
-    btn.className = 'pickup-btn';
-
-    btn.innerHTML = `
+          btn.innerHTML = `
       <div class="btn-icon">${opt.icon}</div>
       <div>
         <div class="btn-title">${opt.label}</div>
@@ -548,41 +576,41 @@ function buildOptions() {
       </div>
     `;
 
-    btn.addEventListener('click', () => {
-      openCheckin(opt.label, opt.icon);
-    });
+          btn.addEventListener("click", () => {
+            openCheckin(opt.label, opt.icon);
+          });
 
-    grid.appendChild(btn);
-  });
-}
+          grid.appendChild(btn);
+        });
+      }
 
-function openCheckin(type, icon) {
-  selectedType = type;
-  selectedIcon = icon;
+      function openCheckin(type, icon) {
+        selectedType = type;
+        selectedIcon = icon;
 
-  renderNameForm();
+        renderNameForm();
 
-  document.getElementById('nameOverlay').classList.add('show');
+        document.getElementById("nameOverlay").classList.add("show");
 
-  setTimeout(() => {
-    document.getElementById('customerName').focus();
-  }, 100);
-}
+        setTimeout(() => {
+          document.getElementById("customerName").focus();
+        }, 100);
+      }
 
-function closeModal() {
-  const overlay = document.getElementById('nameOverlay');
-  overlay.classList.remove('show');
+      function closeModal() {
+        const overlay = document.getElementById("nameOverlay");
+        overlay.classList.remove("show");
 
-  // Reset the modal after it closes so the next visitor gets a fresh screen.
-  setTimeout(() => {
-    document.getElementById('modalBox').innerHTML = '';
-    selectedType = '';
-    selectedIcon = '';
-  }, 200);
-}
+        // Reset the modal after it closes so the next visitor gets a fresh screen.
+        setTimeout(() => {
+          document.getElementById("modalBox").innerHTML = "";
+          selectedType = "";
+          selectedIcon = "";
+        }, 200);
+      }
 
-function renderNameForm() {
-  document.getElementById('modalBox').innerHTML = `
+      function renderNameForm() {
+        document.getElementById("modalBox").innerHTML = `
     <div class="modal-icon">${selectedIcon}</div>
 
     <h3>${selectedType}</h3>
@@ -612,83 +640,103 @@ function renderNameForm() {
     <div class="status-msg" id="statusMsg"></div>
   `;
 
-  document.getElementById('customerName')
-    .addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        submitCheckin();
+        document
+          .getElementById("customerName")
+          .addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              submitCheckin();
+            }
+          });
       }
-    });
-}
 
-async function submitCheckin() {
-  const inp = document.getElementById('customerName');
-  const name = inp.value.trim();
+      async function submitCheckin() {
+        const inp = document.getElementById("customerName");
+        const name = inp.value.trim();
 
-  if (!name) {
-    inp.style.borderColor = '#c0392b';
+        if (!name) {
+          inp.style.borderColor = "#c0392b";
 
-    setTimeout(() => {
-      inp.style.borderColor = '';
-    }, 1200);
+          setTimeout(() => {
+            inp.style.borderColor = "";
+          }, 1200);
 
-    return;
-  }
+          return;
+        }
 
-  const btn = document.getElementById('notifyBtn');
+        const btn = document.getElementById("notifyBtn");
 
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Notifying...';
+        if (btn.disabled) return;
+        btn.disabled = true;
+        const back = document.querySelector(".btn-back");
+        back.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>Notifying...';
 
-  const status = document.getElementById('statusMsg');
+        const status = document.getElementById("statusMsg");
 
-  status.textContent = 'Sending notification…';
+        status.textContent = "Sending notification…";
 
-  const now = new Date();
+        const now = new Date();
 
-  const timeStr = now.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+        const timeStr = now.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
 
-  try {
-    const response = await fetch(cfg.server, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        topic: cfg.topic,
-        title: `${selectedIcon} ${selectedType} – ${name}`,
-        message: `${name} checked in for ${selectedType} at ${timeStr}`,
-        priority: 4,
-        tags: ['bell']
-      })
-    });
+        try {
+          const response = await fetch(cfg.server, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              topic: cfg.topic,
+              title: `${selectedIcon} ${selectedType} – ${name}`,
+              message: `${name} checked in for ${selectedType} at ${timeStr}`,
+              priority: 4,
+              tags: ["bell"],
+            }),
+          });
 
-    if (!response.ok) {
-      throw new Error('Notification failed');
-    }
+          if (!response.ok) {
+            throw new Error("Notification failed");
+          }
 
-    showSuccess(name, timeStr);
+          try {
+            const id =
+              globalThis.crypto?.randomUUID?.() ||
+              `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            const queue = readQueue();
+            queue.push({
+              id,
+              name,
+              reason: selectedType,
+              timestamp: now.toISOString(),
+            });
+            localStorage.setItem("sf_checkin_queue", JSON.stringify(queue));
+            flushLogs();
+          } catch (err) {
+            console.error("Could not save check-in locally", err);
+          }
+          showSuccess(name, timeStr);
+        } catch (err) {
+          console.error(err);
 
-  } catch (err) {
-    console.error(err);
+          btn.disabled = false;
+          back.disabled = false;
+          btn.innerHTML = "Notify Staff →";
 
-    btn.disabled = false;
-    btn.innerHTML = 'Notify Staff →';
+          status.textContent = "Notification failed";
+        }
+      }
 
-    status.textContent = 'Notification failed';
-  }
-}
+      function showSuccess(name, timeStr) {
+        const firstName = name.split(" ")[0];
 
-function showSuccess(name, timeStr) {
-  const firstName = name.split(' ')[0];
-
-  document.getElementById('modalBox').innerHTML = `
+        document.getElementById("modalBox").innerHTML = `
     <div class="success-check">✓</div>
 
     <h3 class="success-name">
-      Thank you, ${firstName}!
+      Thank you, ${escapeHtml(firstName)}!
     </h3>
 
     <p class="success-msg">
@@ -708,25 +756,81 @@ function showSuccess(name, timeStr) {
     </button>
   `;
 
-  const doneBtn = document.getElementById('doneBtn');
-  if (doneBtn) {
-    doneBtn.addEventListener('click', closeModal);
-  }
-}
+        const doneBtn = document.getElementById("doneBtn");
+        if (doneBtn) {
+          doneBtn.addEventListener("click", closeModal);
+        }
+      }
 
-function showToast(msg) {
-  const toast = document.getElementById('toast');
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
 
-  toast.textContent = msg;
-  toast.classList.add('show');
+        toast.textContent = msg;
+        toast.classList.add("show");
 
-  setTimeout(() => {
-    toast.classList.remove('show');
-  }, 2800);
-}
+        setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2800);
+      }
 
-buildOptions();
-</script>
-
-</body>
+      function escapeHtml(value) {
+        return value.replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      }
+      function readQueue() {
+        try {
+          return JSON.parse(localStorage.getItem("sf_checkin_queue") || "[]");
+        } catch {
+          return [];
+        }
+      }
+      let flushing = false;
+      async function flushLogs() {
+        if (flushing || !cfg.logUrl || !cfg.logKey) return;
+        flushing = true;
+        try {
+          while (readQueue().length) {
+            const entry = readQueue()[0];
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
+            try {
+              const response = await fetch(cfg.logUrl, {
+                method: "POST",
+                body: new URLSearchParams({ ...entry, key: cfg.logKey }),
+                signal: controller.signal,
+                credentials: "omit",
+              });
+              if (!response.ok || !(await response.json()).ok)
+                throw new Error("Logging not confirmed");
+              localStorage.setItem(
+                "sf_checkin_queue",
+                JSON.stringify(
+                  readQueue().filter((item) => item.id !== entry.id),
+                ),
+              );
+            } finally {
+              clearTimeout(timeout);
+            }
+          }
+        } catch (err) {
+          console.warn("Check-in log will retry:", err);
+        } finally {
+          flushing = false;
+        }
+      }
+      buildOptions();
+      flushLogs();
+      setInterval(flushLogs, 30000);
+      window.addEventListener("online", flushLogs);
+    </script>
+  </body>
 </html>
