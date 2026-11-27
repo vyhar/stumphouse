@@ -449,12 +449,14 @@ html, body {
       />
     </div>
 
-    <div class="cfg-field"><input type="url" id="cfg-log-url" placeholder="Google Apps Script web app URL" /></div>
+    <input type="hidden" id="cfg-log-url" />
     <div class="cfg-field"><input type="password" id="cfg-log-key" placeholder="Logging key" /></div>
     <p class="cfg-note" id="logStatus" aria-live="polite" style="margin-bottom:10px;overflow-wrap:anywhere"></p>
     <div class="cfg-actions" style="margin-bottom:12px">
       <button class="cfg-cancel" onclick="flushLogs()">Retry logging</button>
       <button class="cfg-cancel" onclick="backupLogs()">Backup pending</button>
+      <button class="cfg-cancel" onclick="document.getElementById('importLogs').click()">Import backup</button>
+      <input type="file" id="importLogs" accept=".json,application/json" hidden onchange="importBackup(this)" />
     </div>
     <div class="cfg-actions">
       <button class="cfg-cancel" onclick="closeConfig()">Cancel</button>
@@ -516,8 +518,8 @@ function saveConfig() {
 
   const logUrl = document.getElementById('cfg-log-url').value.trim();
   const logKey = document.getElementById('cfg-log-key').value.trim();
-  if ((logUrl || logKey) && (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(logUrl) || !logKey)) {
-    showToast('Enter a valid web app URL and logging key');
+  if (!logKey) {
+    showToast('Enter your logging key');
     return;
   }
   cfg.logUrl = logUrl;
@@ -777,30 +779,35 @@ function backupLogs() {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+function sendLogFrame(entry) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Logging confirmation timed out')), 30000);
+    google.script.run.withSuccessHandler(result => { clearTimeout(timer); resolve(result); })
+      .withFailureHandler(err => { clearTimeout(timer); reject(new Error(err.message || 'Logging failed')); })
+      .saveCheckin({...entry, key: cfg.logKey});
+  });
+}
+async function importBackup(input) {
+  try {
+    const rows = JSON.parse(await input.files[0].text());
+    if (!Array.isArray(rows) || !rows.every(r => r && typeof r.id === 'string' && typeof r.name === 'string' && ['Chick Pickup','Notify Staff'].includes(r.reason) && Number.isFinite(Date.parse(r.timestamp)))) throw new Error('Invalid backup');
+    const queue = new Map(readQueue().map(r => [r.id,r]));
+    rows.forEach(r => queue.set(r.id,r));
+    localStorage.setItem('sf_checkin_queue', JSON.stringify([...queue.values()]));
+    updateLogStatus(); flushLogs();
+  } catch (err) { showToast(err.message); } finally { input.value = ''; }
+}
 async function flushLogs() {
   if (flushing) return;
-  if (!cfg.logUrl || !cfg.logKey) { lastLogMessage = 'Logging URL or key missing'; updateLogStatus(); return; }
+  if (!cfg.logKey) { lastLogMessage = 'Logging key missing'; updateLogStatus(); return; }
   flushing = true;
   lastLogMessage = 'Checking connection...'; updateLogStatus();
   try {
     while (readQueue().length) {
       const entry = readQueue()[0];
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
-      try {
-        const response = await fetch(cfg.logUrl, {
-          method: 'POST',
-          body: new URLSearchParams({...entry, key: cfg.logKey}),
-          signal: controller.signal,
-          credentials: 'omit'
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        let result;
-        try { result = await response.json(); }
-        catch { throw new Error('Server returned a non-JSON response; check deployment access'); }
-        if (!result.ok) throw new Error(result.error || 'Server rejected the entry; check logging key and deployment');
-        localStorage.setItem('sf_checkin_queue', JSON.stringify(readQueue().filter(item => item.id !== entry.id)));
-      } finally { clearTimeout(timeout); }
+      const result = await sendLogFrame(entry);
+      if (!result.ok) throw new Error('Server rejected the entry; check logging key');
+      localStorage.setItem('sf_checkin_queue', JSON.stringify(readQueue().filter(item => item.id !== entry.id)));
     }
     lastLogMessage = 'All pending records confirmed';
   } catch (err) {
