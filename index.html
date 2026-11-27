@@ -449,6 +449,13 @@ html, body {
       />
     </div>
 
+    <div class="cfg-field"><input type="url" id="cfg-log-url" placeholder="Google Apps Script web app URL" /></div>
+    <div class="cfg-field"><input type="password" id="cfg-log-key" placeholder="Logging key" /></div>
+    <p class="cfg-note" id="logStatus" aria-live="polite" style="margin-bottom:10px;overflow-wrap:anywhere"></p>
+    <div class="cfg-actions" style="margin-bottom:12px">
+      <button class="cfg-cancel" onclick="flushLogs()">Retry logging</button>
+      <button class="cfg-cancel" onclick="backupLogs()">Backup pending</button>
+    </div>
     <div class="cfg-actions">
       <button class="cfg-cancel" onclick="closeConfig()">Cancel</button>
       <button class="cfg-save" onclick="saveConfig()">Save</button>
@@ -465,7 +472,9 @@ html, body {
 <script>
 const DEFAULTS = {
   topic: 'pickupchicks',
-  server: 'https://ntfy.sh'
+  server: 'https://ntfy.sh',
+  logUrl: '',
+  logKey: ''
 };
 
 const SETTINGS_PIN = '8800';
@@ -505,6 +514,14 @@ function saveConfig() {
     return;
   }
 
+  const logUrl = document.getElementById('cfg-log-url').value.trim();
+  const logKey = document.getElementById('cfg-log-key').value.trim();
+  if ((logUrl || logKey) && (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(logUrl) || !logKey)) {
+    showToast('Enter a valid web app URL and logging key');
+    return;
+  }
+  cfg.logUrl = logUrl;
+  cfg.logKey = logKey;
   cfg.topic = topic;
   cfg.server = server || 'https://ntfy.sh';
 
@@ -512,6 +529,7 @@ function saveConfig() {
 
   closeConfig();
   showToast('Settings saved ✓');
+  flushLogs();
 }
 
 function openConfig() {
@@ -525,6 +543,9 @@ function openConfig() {
   document.getElementById('cfg-topic').value = cfg.topic;
   document.getElementById('cfg-server').value = cfg.server;
 
+  document.getElementById('cfg-log-url').value = cfg.logUrl;
+  document.getElementById('cfg-log-key').value = cfg.logKey;
+  updateLogStatus();
   document.getElementById('cfgPanel').classList.add('show');
 }
 
@@ -636,7 +657,10 @@ async function submitCheckin() {
 
   const btn = document.getElementById('notifyBtn');
 
+  if (btn.disabled) return;
   btn.disabled = true;
+  const back = document.querySelector(".btn-back");
+  back.disabled = true;
   btn.innerHTML = '<span class="spinner"></span>Notifying...';
 
   const status = document.getElementById('statusMsg');
@@ -669,12 +693,20 @@ async function submitCheckin() {
       throw new Error('Notification failed');
     }
 
+    try {
+      const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const queue = readQueue();
+      queue.push({id, name, reason: selectedType, timestamp: now.toISOString()});
+      localStorage.setItem('sf_checkin_queue', JSON.stringify(queue));
+      flushLogs();
+    } catch (err) { console.error('Could not save check-in locally', err); }
     showSuccess(name, timeStr);
 
   } catch (err) {
     console.error(err);
 
     btn.disabled = false;
+    back.disabled = false;
     btn.innerHTML = 'Notify Staff →';
 
     status.textContent = 'Notification failed';
@@ -688,7 +720,7 @@ function showSuccess(name, timeStr) {
     <div class="success-check">✓</div>
 
     <h3 class="success-name">
-      Thank you, ${firstName}!
+      Thank you, ${escapeHtml(firstName)}!
     </h3>
 
     <p class="success-msg">
@@ -725,7 +757,61 @@ function showToast(msg) {
   }, 2800);
 }
 
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function readQueue() {
+  try { return JSON.parse(localStorage.getItem('sf_checkin_queue') || '[]'); }
+  catch { return []; }
+}
+let flushing = false;
+let lastLogMessage = '';
+function updateLogStatus() {
+  document.getElementById('logStatus').textContent = `${readQueue().length} check-in(s) awaiting logging confirmation` + (lastLogMessage ? ` — ${lastLogMessage}` : '');
+}
+function backupLogs() {
+  const blob = new Blob([JSON.stringify(readQueue(), null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'pending-checkins.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function flushLogs() {
+  if (flushing) return;
+  if (!cfg.logUrl || !cfg.logKey) { lastLogMessage = 'Logging URL or key missing'; updateLogStatus(); return; }
+  flushing = true;
+  lastLogMessage = 'Checking connection...'; updateLogStatus();
+  try {
+    while (readQueue().length) {
+      const entry = readQueue()[0];
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(cfg.logUrl, {
+          method: 'POST',
+          body: new URLSearchParams({...entry, key: cfg.logKey}),
+          signal: controller.signal,
+          credentials: 'omit'
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        let result;
+        try { result = await response.json(); }
+        catch { throw new Error('Server returned a non-JSON response; check deployment access'); }
+        if (!result.ok) throw new Error(result.error || 'Server rejected the entry; check logging key and deployment');
+        localStorage.setItem('sf_checkin_queue', JSON.stringify(readQueue().filter(item => item.id !== entry.id)));
+      } finally { clearTimeout(timeout); }
+    }
+    lastLogMessage = 'All pending records confirmed';
+  } catch (err) {
+    lastLogMessage = err.name === 'AbortError' ? 'Request timed out' : err instanceof TypeError ? 'Network or cross-origin request failed' : err.message;
+    console.warn('Check-in log will retry:', err);
+  } finally { flushing = false; updateLogStatus(); }
+}
 buildOptions();
+flushLogs();
+setInterval(flushLogs, 30000);
+window.addEventListener('online', flushLogs);
 </script>
 
 </body>
